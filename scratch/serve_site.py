@@ -39,6 +39,7 @@ ALLOWED_DATA_FILES = {
     "/data/exams_bundle.js",
     "/data/vocab_bundle.js",
     "/data/grammar_tips_bundle.js",
+    "/data/image_edits.js",
 }
 ALLOWED_PREFIXES = (
     "/styles/",

@@ -1648,17 +1648,33 @@
     return `${cleanBase}?v=${ver}`;
   }
 
+  const IMAGE_EDIT_NOTICE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+  function getWordImageEditedAt(wordId) {
+    if (!wordId) return 0;
+    const staticMap = (typeof window !== 'undefined' && window.COGNITO_IMAGE_EDITS && typeof window.COGNITO_IMAGE_EDITS === 'object')
+      ? window.COGNITO_IMAGE_EDITS
+      : {};
+    const serverMap = (authState && authState.serverImageEdits && typeof authState.serverImageEdits === 'object')
+      ? authState.serverImageEdits
+      : {};
+    return Math.max(Number(staticMap[wordId]) || 0, Number(serverMap[wordId]) || 0);
+  }
+
   function resolveLiveAiImageSrc(baseSrc, wordId) {
     if (!baseSrc || !wordId) return baseSrc;
+    const editedAt = getWordImageEditedAt(wordId);
     const rec = aiQueueState.items[wordId];
-    if (
+    const aiVer = (
       rec &&
       rec.status === 'completed' &&
       Number(rec.imageVersion) > 0 &&
-      (aiQueueState.freshDoneIds.has(wordId) || Boolean(getApiBaseUrl()))
-    ) {
+      aiQueueState.freshDoneIds.has(wordId)
+    ) ? Number(rec.imageVersion) : 0;
+    const bestVer = Math.max(editedAt, aiVer);
+    if (bestVer > 0) {
       const cleanBase = String(baseSrc).split('?')[0];
-      return formatVersionedAssetSrc(cleanBase, rec.imageVersion);
+      return `${cleanBase}?v=${bestVer}`;
     }
     return baseSrc;
   }
@@ -2108,10 +2124,41 @@
     }
   }
 
-  function renderImgReportChipHtml(wordId) {
-    if (!wordId) return '';
+  function getWordImageReportUiState(wordId) {
+    const reportedAt = Number((userState.reportedImages && userState.reportedImages[wordId]) || 0);
+    const editedAt = getWordImageEditedAt(wordId);
+    const now = Date.now();
+    if (reportedAt > 0 && editedAt > reportedAt) {
+      if ((now - editedAt) < IMAGE_EDIT_NOTICE_TTL_MS) {
+        return { mode: 'recently_edited', reportedAt, editedAt };
+      }
+      return { mode: 'idle', reportedAt, editedAt };
+    }
+    if (reportedAt > 0) {
+      return { mode: 'reported', reportedAt, editedAt };
+    }
+    return { mode: 'idle', reportedAt: 0, editedAt };
+  }
+
+  function renderImgReportInnerHtml(wordId) {
     const wid = escapeHtml(wordId);
-    const isReported = Boolean(userState.reportedImages && userState.reportedImages[wordId]);
+    const st = getWordImageReportUiState(wordId);
+    if (st.mode === 'recently_edited') {
+      return `
+        <span class="img-edited-badge" data-img-edited-notice="${wid}">✨ به تازگی عکس ادیت شده</span>
+        <button
+          type="button"
+          class="img-report-chip is-re-report"
+          data-img-report="${wid}"
+          aria-pressed="false"
+          title="این عکس پس از گزارش قبلی شما ادیت شده است؛ در صورت نامرتبط بودن دوباره گزارش کنید"
+        >
+          <span class="img-report-icon" aria-hidden="true">⚑</span>
+          <span class="img-report-label">گزارش دوبارهٔ عکس</span>
+        </button>
+      `;
+    }
+    const isReported = st.mode === 'reported';
     const label = isReported ? 'گزارش شد' : 'عکس نامرتبط؟';
     const icon = isReported ? '✓' : '⚑';
     const title = isReported
@@ -2131,20 +2178,33 @@
     `;
   }
 
+  function renderImgReportChipHtml(wordId) {
+    if (!wordId) return '';
+    const wid = escapeHtml(wordId);
+    return `<div class="img-report-wrap" data-img-report-wrap="${wid}">${renderImgReportInnerHtml(wordId)}</div>`;
+  }
+
   function syncImgReportChipsInDom(wordId) {
     if (!wordId || typeof document === 'undefined') return;
     const safeSel = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(wordId) : wordId;
-    const isReported = Boolean(userState.reportedImages && userState.reportedImages[wordId]);
+    const innerHtml = renderImgReportInnerHtml(wordId);
+    const wraps = document.querySelectorAll(`[data-img-report-wrap="${safeSel}"]`);
+    if (wraps.length > 0) {
+      wraps.forEach((wrap) => {
+        wrap.innerHTML = innerHtml;
+      });
+      return;
+    }
+    const st = getWordImageReportUiState(wordId);
+    const isReported = st.mode === 'reported';
     document.querySelectorAll(`[data-img-report="${safeSel}"]`).forEach((btn) => {
       btn.classList.toggle('is-reported', isReported);
+      btn.classList.toggle('is-re-report', st.mode === 'recently_edited');
       btn.setAttribute('aria-pressed', isReported ? 'true' : 'false');
-      btn.title = isReported
-        ? 'گزارش شما ثبت شد (کلیک برای لغو گزارش)'
-        : 'گزارش عدم ارتباط عکس با معنی واژه';
       const ic = btn.querySelector('.img-report-icon');
       const lb = btn.querySelector('.img-report-label');
       if (ic) ic.textContent = isReported ? '✓' : '⚑';
-      if (lb) lb.textContent = isReported ? 'گزارش شد' : 'عکس نامرتبط؟';
+      if (lb) lb.textContent = st.mode === 'recently_edited' ? 'گزارش دوبارهٔ عکس' : (isReported ? 'گزارش شد' : 'عکس نامرتبط؟');
     });
   }
 
@@ -2154,17 +2214,22 @@
       userState.reportedImages = {};
     }
     const now = Date.now();
-    const wasReported = Boolean(userState.reportedImages[wordId]);
-    const action = wasReported ? 'unreport' : 'report';
+    const st = getWordImageReportUiState(wordId);
+    const wasActivelyReported = st.mode === 'reported';
+    const action = wasActivelyReported ? 'unreport' : 'report';
 
-    if (wasReported) {
+    if (wasActivelyReported) {
       delete userState.reportedImages[wordId];
       markEntityDeleted(`imgrep:${wordId}`, now);
       showCognitoToast('گزارش این تصویر لغو شد.');
     } else {
       userState.reportedImages[wordId] = now;
       markEntityUpdated(`imgrep:${wordId}`, now);
-      showCognitoToast('✓ گزارش عدم ارتباط عکس ثبت شد — سپاس از دقت شما!');
+      showCognitoToast(
+        st.mode === 'recently_edited'
+          ? '✓ گزارش دوبارهٔ این تصویر ثبت شد — بررسی و اصلاح می‌شود!'
+          : '✓ گزارش عدم ارتباط عکس ثبت شد — سپاس از دقت شما!'
+      );
     }
     saveState();
     syncImgReportChipsInDom(wordId);
@@ -2184,24 +2249,8 @@
     } catch (_) {}
   }
 
-  function renderAiImgTickHtml(wordId, variant = 'card') {
-    if (!isAdminUser()) return '';
-    const wid = escapeHtml(wordId);
-    const m = getAiTickUiModel(wordId, variant);
-    return `
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked="${m.checked ? 'true' : 'false'}"
-        class="ai-img-tick-btn variant-${escapeHtml(variant)} ${m.stateCls}"
-        data-ai-img-tick="${wid}"
-        data-ai-variant="${escapeHtml(variant)}"
-        title="${escapeHtml(m.title)}"
-      >
-        <span class="ai-tick-box" aria-hidden="true">${m.boxHtml}</span>
-        <span class="ai-tick-text">${escapeHtml(m.label)}</span>
-      </button>
-    `;
+  function renderAiImgTickHtml() {
+    return '';
   }
 
   function syncAiTickButtonsInDom(wordId) {
@@ -3710,7 +3759,6 @@
             <span>${escapeHtml(item.importanceLabelFa)}</span>
             <span>${toFa(item.years.length)} دوره کنکور</span>
           </div>
-          ${renderAiImgTickHtml(item.id, 'card')}
         </div>
       </article>
     `;
@@ -4361,11 +4409,6 @@
             <div class="leitner-square-frame">
               ${renderSquareGlassImage(item.imageUrl, item.word, '', true, item.id)}
             </div>
-            ${isAdminUser() ? `
-              <div class="leitner-ai-tick-row">
-                ${renderAiImgTickHtml(item.id, 'leitner')}
-              </div>
-            ` : ''}
 
             <div style="font-size:1.24rem; font-weight:800; color:var(--apple-blue); margin-bottom:12px; line-height:1.5; text-align:center;">
               ${escapeHtml(item.meaningFa)}
@@ -6206,7 +6249,6 @@
               <div class="modal-square-frame">
                 ${renderSquareGlassImage(item.imageUrl, item.word, '', true, item.id)}
               </div>
-              ${renderAiImgTickHtml(item.id, 'modal')}
             </div>
             <div>
               <div class="ltr" style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">

@@ -4265,11 +4265,39 @@ button:focus-visible, input:focus-visible {
 }
 
 /* Minimal Frosted Overlay Chip on Vocab Images for Reporting Unrelated Image */
-.img-report-chip {
+.img-report-wrap {
   position: absolute;
   bottom: 7px;
   left: 7px;
   z-index: 5;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: calc(100% - 14px);
+}
+
+.img-edited-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(34, 154, 88, 0.88);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-family: var(--font-fa);
+  font-size: 0.61rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.img-report-chip {
   height: 23px;
   padding: 0 8px;
   border-radius: 999px;
@@ -4293,7 +4321,8 @@ button:focus-visible, input:focus-visible {
 
 .square-glass-media:hover .img-report-chip,
 .img-report-chip:focus-visible,
-.img-report-chip.is-reported {
+.img-report-chip.is-reported,
+.img-report-chip.is-re-report {
   opacity: 1;
 }
 
@@ -4305,6 +4334,12 @@ button:focus-visible, input:focus-visible {
 .img-report-chip.is-reported {
   background: rgba(48, 176, 100, 0.88);
   border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+.img-report-chip.is-re-report {
+  background: rgba(24, 24, 32, 0.74);
+  border-color: rgba(255, 255, 255, 0.28);
   color: #ffffff;
 }
 
