@@ -216,7 +216,7 @@ def normalize_leitner_record(raw_rec: Any) -> dict[str, Any] | None:
         padded_ms.append(None)
 
     if has_valid_daily and has_valid_stage:
-        rec["dailySlots"] = ["cross" if s == "cross" else "tick" for s in raw_daily[:DAILY_SLOTS_TARGET]]
+        rec["dailySlots"] = [s for s in raw_daily if s in ("tick", "cross")][:DAILY_SLOTS_TARGET]
         rec["milestoneSlots"] = padded_ms
     else:
         stg = rec["stage"]
@@ -240,8 +240,9 @@ def normalize_leitner_record(raw_rec: Any) -> dict[str, Any] | None:
             rec["milestoneSlots"] = ["cross" if padded_ms[0] == "cross" else None, None, None, None]
         else:
             rec["stage"] = "daily"
-            if has_valid_daily and len(raw_daily) > 0:
-                rec["dailySlots"] = ["cross" if s == "cross" else "tick" for s in raw_daily[:DAILY_SLOTS_TARGET]]
+            clean_daily = [s for s in raw_daily if s in ("tick", "cross")][:DAILY_SLOTS_TARGET] if has_valid_daily else []
+            if clean_daily:
+                rec["dailySlots"] = clean_daily
             else:
                 try:
                     succ = max(0, int(rec.get("dailySuccesses") or 0))
@@ -377,6 +378,16 @@ def merge_user_states(base_raw: Any, incoming_raw: Any) -> dict[str, Any]:
     Guarantees multi-device / offline-to-online sync never clobbers progress on other items,
     while honoring explicit deletions via _tombstones.
     """
+    raw_la = (
+        base_raw.get("leitner")
+        if isinstance(base_raw, dict) and isinstance(base_raw.get("leitner"), dict)
+        else {}
+    )
+    raw_lb = (
+        incoming_raw.get("leitner")
+        if isinstance(incoming_raw, dict) and isinstance(incoming_raw.get("leitner"), dict)
+        else {}
+    )
     a = sanitize_user_state(base_raw)
     b = sanitize_user_state(incoming_raw)
 
@@ -435,8 +446,16 @@ def merge_user_states(base_raw: Any, incoming_raw: Any) -> dict[str, Any]:
         rb = lb.get(wid) if isinstance(lb.get(wid), dict) else None
         ns_w = f"leitner:{wid}"
         t_del = _safe_ts(merged_tb.get(ns_w))
-        ta = max(_safe_ts(ra.get("lastReviewedAt")) if ra else 0, _safe_ts(up_a.get(ns_w)) if ra else 0)
-        tb = max(_safe_ts(rb.get("lastReviewedAt")) if rb else 0, _safe_ts(up_b.get(ns_w)) if rb else 0)
+        orig_ra = raw_la.get(wid) if isinstance(raw_la.get(wid), dict) else None
+        orig_rb = raw_lb.get(wid) if isinstance(raw_lb.get(wid), dict) else None
+        ta = max(
+            _safe_ts(orig_ra.get("lastReviewedAt") or orig_ra.get("startedAt")) if orig_ra else 0,
+            _safe_ts(up_a.get(ns_w)) if ra else 0,
+        )
+        tb = max(
+            _safe_ts(orig_rb.get("lastReviewedAt") or orig_rb.get("startedAt")) if orig_rb else 0,
+            _safe_ts(up_b.get(ns_w)) if rb else 0,
+        )
         best_t = max(ta, tb)
         if _reconcile_key(ns_w, best_t, t_del):
             continue

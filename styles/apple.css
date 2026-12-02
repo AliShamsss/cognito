@@ -4548,6 +4548,7 @@ button:focus-visible, input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 13px 15px;
   border-radius: 14px;
@@ -4556,12 +4557,24 @@ button:focus-visible, input:focus-visible {
   margin: 14px 0;
 }
 
+[data-theme="dark"] .contact-id-box {
+  background: rgba(10, 132, 255, 0.09);
+  border-color: rgba(10, 132, 255, 0.38);
+}
+
 .contact-id-handle {
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--apple-blue);
   letter-spacing: -0.01em;
   user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.contact-sheet .apple-btn-primary,
+.contact-sheet .apple-btn-secondary {
+  text-align: center;
+  line-height: 1.45;
 }
 
 @media (max-width: 768px) {
@@ -4579,10 +4592,24 @@ button:focus-visible, input:focus-visible {
     flex: 1 1 100%;
     justify-content: center;
   }
-  .contact-tg-app-btn,
-  .contact-copy-btn {
+  .contact-footer-actions .contact-tg-app-btn,
+  .contact-footer-actions .contact-copy-btn {
     flex: 1 1 calc(50% - 4px);
     font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .contact-id-box {
+    padding: 11px 12px;
+    gap: 8px;
+  }
+  .contact-id-handle {
+    font-size: 0.96rem;
+  }
+  .contact-id-box .contact-copy-btn {
+    flex: 1 1 100%;
+    width: 100%;
   }
 }
 

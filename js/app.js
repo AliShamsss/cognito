@@ -147,6 +147,12 @@
   }
 
   function mergeUserStatesClient(baseRaw, incomingRaw) {
+    const rawLa = (baseRaw && typeof baseRaw === 'object' && baseRaw.leitner && typeof baseRaw.leitner === 'object' && !Array.isArray(baseRaw.leitner))
+      ? baseRaw.leitner
+      : {};
+    const rawLb = (incomingRaw && typeof incomingRaw === 'object' && incomingRaw.leitner && typeof incomingRaw.leitner === 'object' && !Array.isArray(incomingRaw.leitner))
+      ? incomingRaw.leitner
+      : {};
     const a = sanitizeStateObject(baseRaw);
     const b = sanitizeStateObject(incomingRaw);
     const upA = a._updatedAtMap || {};
@@ -194,8 +200,14 @@
       const rb = b.leitner[wid] || null;
       const nsW = `leitner:${wid}`;
       const tDel = safeTimestampMs(mergedTb[nsW]);
-      const ta = ra ? Math.max(safeTimestampMs(ra.lastReviewedAt), safeTimestampMs(upA[nsW])) : 0;
-      const tb = rb ? Math.max(safeTimestampMs(rb.lastReviewedAt), safeTimestampMs(upB[nsW])) : 0;
+      const origRa = (rawLa[wid] && typeof rawLa[wid] === 'object' && !Array.isArray(rawLa[wid])) ? rawLa[wid] : null;
+      const origRb = (rawLb[wid] && typeof rawLb[wid] === 'object' && !Array.isArray(rawLb[wid])) ? rawLb[wid] : null;
+      const ta = ra
+        ? Math.max(safeTimestampMs(origRa && (origRa.lastReviewedAt || origRa.startedAt)), safeTimestampMs(upA[nsW]))
+        : 0;
+      const tb = rb
+        ? Math.max(safeTimestampMs(origRb && (origRb.lastReviewedAt || origRb.startedAt)), safeTimestampMs(upB[nsW]))
+        : 0;
       if (reconcileKey(nsW, Math.max(ta, tb), tDel)) continue;
       if (ra && rb) {
         const revA = Number(ra.totalReviews) || 0;
@@ -854,8 +866,8 @@
 
     if (hasValidDaily && hasValidStage) {
       rec.dailySlots = rec.dailySlots
-        .slice(0, DAILY_SLOTS_TARGET)
-        .map((s) => (s === 'cross' ? 'cross' : 'tick'));
+        .filter((s) => s === 'tick' || s === 'cross')
+        .slice(0, DAILY_SLOTS_TARGET);
       rec.milestoneSlots = paddedMilestones;
     } else {
       // Seamless migration for legacy or malformed records
@@ -879,10 +891,11 @@
         rec.milestoneSlots = [paddedMilestones[0] === 'cross' ? 'cross' : null, null, null, null];
       } else {
         rec.stage = 'daily';
-        if (hasValidDaily && rec.dailySlots.length > 0) {
-          rec.dailySlots = rec.dailySlots
-            .slice(0, DAILY_SLOTS_TARGET)
-            .map((s) => (s === 'cross' ? 'cross' : 'tick'));
+        const cleanDaily = hasValidDaily
+          ? rec.dailySlots.filter((s) => s === 'tick' || s === 'cross').slice(0, DAILY_SLOTS_TARGET)
+          : [];
+        if (cleanDaily.length > 0) {
+          rec.dailySlots = cleanDaily;
         } else {
           const ticks = Math.min(DAILY_SLOTS_TARGET, 1 + Math.max(0, Math.floor(Number(rec.dailySuccesses) || 0)));
           const crosses = Math.min(DAILY_SLOTS_TARGET - ticks, rec.lapses);
@@ -5000,8 +5013,8 @@
     if (!window._leitnerKeydownBound) {
       window._leitnerKeydownBound = true;
       window.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || view.modalType) return;
         if (view.tab !== 'vocab' || view.vocabMode !== 'leitner' || !view.leitnerStudying) return;
-        if (view.modalType) return;
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         if (e.code === 'Space') {
           e.preventDefault();
@@ -5827,6 +5840,22 @@
   // ==========================================================================
   // MODALS: Plain-Language Concept Modal + Word Modal + Spotlight Search
   // ==========================================================================
+  let lastModalTriggerEl = null;
+
+  function captureModalTriggerFocus() {
+    if (typeof document === 'undefined') return;
+    const el = document.activeElement;
+    if (
+      el
+      && el !== document.body
+      && el !== document.documentElement
+      && typeof el.focus === 'function'
+      && (!el.closest || !el.closest('#modalRoot'))
+    ) {
+      lastModalTriggerEl = el;
+    }
+  }
+
   function closeActiveModal() {
     if (!view.modalType) return;
     if (view.modalType === 'auth' || view.modalType === 'contact') {
@@ -5837,6 +5866,13 @@
       if (mr) mr.innerHTML = '';
       if (window.location.hash.startsWith('#/contact') || /[?&]contact=/.test(window.location.hash)) {
         window.history.replaceState({ depth: internalHistoryDepth }, '', buildHashFromView());
+      }
+      const prevEl = lastModalTriggerEl;
+      lastModalTriggerEl = null;
+      if (prevEl && prevEl.isConnected && typeof prevEl.focus === 'function') {
+        try {
+          prevEl.focus({ preventScroll: true });
+        } catch (_) {}
       }
       return;
     }
@@ -5887,6 +5923,7 @@
   }
 
   function openContactModal() {
+    captureModalTriggerFocus();
     view.modalType = 'contact';
     view.modalPayload = null;
     renderContactModalDom();
@@ -5911,7 +5948,7 @@
           </p>
 
           <div class="contact-id-box">
-            <div>
+            <div style="min-width:0;">
               <div style="font-size:0.73rem; color:var(--text-secondary); margin-bottom:2px;">آیدی اکانت تلگرام:</div>
               <div class="contact-id-handle ltr" id="contactModalTelegramHandle">@${escapeHtml(tgId)}</div>
             </div>
@@ -5944,10 +5981,35 @@
       </div>
     `;
 
-    document.getElementById('closeModalBtn').addEventListener('click', closeActiveModal);
+    const closeBtn = document.getElementById('closeModalBtn');
+    const sheetEl = modalRoot.querySelector('.contact-sheet');
+    closeBtn.addEventListener('click', closeActiveModal);
     document.getElementById('modalBackdrop').addEventListener('click', (e) => {
       if (e.target.id === 'modalBackdrop') closeActiveModal();
     });
+    if (closeBtn && (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('.contact-sheet'))) {
+      try {
+        closeBtn.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+    if (sheetEl) {
+      sheetEl.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Tab') return;
+        const focusables = Array.from(
+          sheetEl.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault();
+          last.focus({ preventScroll: true });
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+      });
+    }
   }
 
   function openConceptModal(conceptId) {
@@ -6366,6 +6428,7 @@
   }
 
   function openAuthModal(preferredMode = '') {
+    captureModalTriggerFocus();
     if (!authState.user) {
       if (preferredMode === 'login' || preferredMode === 'register') {
         authState.authTab = preferredMode;
@@ -7103,6 +7166,58 @@
       }
     });
 
+    // Multi-tab conflict-free state synchronization & logout isolation across open browser tabs
+    window.addEventListener('storage', (ev) => {
+      if (!ev) return;
+      if (ev.key === AUTH_STORAGE_KEY && ev.newValue) {
+        const nextAuth = loadAuthSessionMeta();
+        if (authState.user && !nextAuth.user) {
+          authState.token = '';
+          authState.user = null;
+          authState.stateOwner = null;
+          authState.dirty = false;
+          authState.localVaultOnly = false;
+          authState.dirtyEntityKeys.clear();
+          const keepTheme = userState.theme;
+          const cleanNext = safeCloneDefaultState();
+          cleanNext.theme = keepTheme;
+          hydrateUserStateInPlace(cleanNext);
+          syncNavbarAuthButtonDom();
+          if (!view.leitnerStudying && !view.modalType) render();
+        }
+        return;
+      }
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try {
+          const incoming = JSON.parse(ev.newValue);
+          const latestAuth = loadAuthSessionMeta();
+          if (latestAuth.stateOwner !== authState.stateOwner) {
+            authState.token = latestAuth.token;
+            authState.user = latestAuth.user;
+            authState.stateOwner = latestAuth.stateOwner;
+            authState.dirty = latestAuth.dirty;
+            authState.localVaultOnly = latestAuth.localVaultOnly;
+            authState.dirtyEntityKeys.clear();
+            hydrateUserStateInPlace(incoming);
+            applyTheme();
+            syncNavbarAuthButtonDom();
+            if (!view.leitnerStudying && !view.modalType) render();
+            return;
+          }
+          const merged = mergeUserStatesClient(userState, incoming);
+          if (JSON.stringify(merged) !== JSON.stringify(userState)) {
+            hydrateUserStateInPlace(merged);
+            applyTheme();
+            if (!view.leitnerStudying && !view.modalType && !(view.tab === 'exams' && view.activeSectionId)) {
+              render();
+            } else {
+              syncTopNavDueBadges();
+            }
+          }
+        } catch (_) {}
+      }
+    });
+
     // Global capture-phase listener: marks lazy-loaded .square-glass-media frames ready once decoded
     const handleGlobalImgDone = (ev) => {
       const t = ev.target;
@@ -7343,6 +7458,7 @@
       }
       if (e.key === 'Escape' && view.modalType) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         closeActiveModal();
       }
     });
