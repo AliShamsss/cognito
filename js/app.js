@@ -7478,6 +7478,7 @@
     bootstrapAuthAndCloudSync,
     openAuthModal,
     openContactModal,
+    openSpotlightModal,
     copyTelegramHandle,
     toggleImageUnrelatedReport,
     getFilteredVocab,

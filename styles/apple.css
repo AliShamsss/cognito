@@ -248,6 +248,23 @@ button:focus-visible, input:focus-visible {
   border: 1px solid var(--border-hairline);
 }
 
+.navbar-subrow {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 24px 10px;
+  display: flex;
+  justify-content: center;
+}
+.navbar-subrow .segmented-nav {
+  width: 100%;
+  max-width: 760px;
+  justify-content: space-between;
+}
+.navbar-subrow .seg-btn {
+  flex: 1;
+  justify-content: center;
+}
+
 .seg-btn {
   display: inline-flex;
   align-items: center;

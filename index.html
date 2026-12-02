@@ -20,12 +20,31 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">کوگنیتو · زبان ارشد علوم شناختی</span>
-          <span class="brand-subtitle">کنکورهای ۱۳۹۳ تا ۱۴۰۵ (کد ۱۲۱۹)</span>
         </div>
       </div>
 
-      <!-- Desktop Segmented Workspace Switcher -->
-      <nav class="segmented-nav desktop-only-nav" aria-label="بخش‌های سامانه">
+      <!-- Utility Actions -->
+      <div class="nav-actions">
+        <button type="button" class="auth-nav-pill" id="openAuthBtn" data-open-auth="1" title="ورود / ثبت‌نام برای ذخیرهٔ دائمی پیشرفت">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="auth-nav-status-dot" id="navAuthDot" style="display:none;"></span>
+          <span class="auth-nav-label-full" id="navAuthLabelFull">ورود / ثبت‌نام برای ذخیرهٔ دائمی پیشرفت</span>
+          <span class="auth-nav-label-short" id="navAuthLabelShort">ورود / ثبت‌نام</span>
+        </button>
+        <button type="button" class="icon-pill-btn contact-nav-btn" id="openContactBtn" data-open-contact="1" title="تماس با ما · تلگرام @SeyedAliShamsZadeh" aria-label="تماس با ما">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span class="contact-btn-label">تماس با ما</span>
+        </button>
+        <button class="icon-circle-btn" id="themeToggleBtn" title="تغییر حالت روز و شب" aria-label="تغییر تم">
+          <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Menu Row (Segmented Workspace Switcher) -->
+    <div class="navbar-subrow desktop-only-nav">
+      <nav class="segmented-nav" aria-label="بخش‌های سامانه">
         <button class="seg-btn active" data-tab="exams">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
           <span>کنکورها</span>
@@ -46,29 +65,6 @@
           <span>گرامر و تست‌زنی</span>
         </button>
       </nav>
-
-      <!-- Utility Actions -->
-      <div class="nav-actions">
-        <button type="button" class="auth-nav-pill" id="openAuthBtn" data-open-auth="1" title="ورود / ثبت‌نام برای ذخیرهٔ دائمی پیشرفت">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span class="auth-nav-status-dot" id="navAuthDot" style="display:none;"></span>
-          <span class="auth-nav-label-full" id="navAuthLabelFull">ورود / ثبت‌نام برای ذخیرهٔ دائمی پیشرفت</span>
-          <span class="auth-nav-label-short" id="navAuthLabelShort">ورود / ثبت‌نام</span>
-        </button>
-        <button type="button" class="icon-pill-btn contact-nav-btn" id="openContactBtn" data-open-contact="1" title="تماس با ما · تلگرام @SeyedAliShamsZadeh" aria-label="تماس با ما">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-          <span class="contact-btn-label">تماس با ما</span>
-        </button>
-        <button class="icon-pill-btn" id="openSpotlightBtn" title="جستجوی سریع در تمام سوالات، واژگان و گرامر (⌘K)">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <span class="search-btn-label">جستجو</span>
-          <span class="kbd-hint">⌘K</span>
-        </button>
-        <button class="icon-circle-btn" id="themeToggleBtn" title="تغییر حالت روز و شب" aria-label="تغییر تم">
-          <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-          <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-      </div>
     </div>
   </header>
 
