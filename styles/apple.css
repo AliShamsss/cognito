@@ -196,12 +196,16 @@ body.exam-focus-mode .apple-contact-footer {
 }
 
 body.exam-focus-mode .app-main {
-  padding-top: 16px;
+  padding-top: 10px;
+}
+
+body.exam-focus-mode .workspace-bar {
+  top: 10px;
 }
 
 body.exam-focus-mode .passage-pane {
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  top: 82px;
+  max-height: calc(100vh - 98px);
 }
 
 .navbar-inner {
