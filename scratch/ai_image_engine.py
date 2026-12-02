@@ -674,7 +674,71 @@ class AIImageQueueManager:
 
         # Keep the corresponding contact sheet & visual_audit_manifest.json fresh on production corpus
         self.sync_manifest_for_word(wid, new_sha)
+        self._push_image_to_public_github_async(wid, dst_path)
         return out_rec
+
+    def _push_image_to_public_github_async(self, wid: str, dst_path: Path) -> None:
+        """When running in public cloud mode (e.g. HF Space), persist updated {wid}.jpg to GitHub Pages repo."""
+        try:
+            if os.environ.get("COGNITO_PUBLIC_MODE", "").strip().lower() not in ("1", "true", "yes"):
+                return
+            gh_tok = (os.environ.get("COGNITO_VAULT_GH_TOKEN") or "").strip()
+            gh_repo = (os.environ.get("COGNITO_PUBLIC_GH_REPO") or "").strip()
+            if not (gh_tok and gh_repo and dst_path.is_file()):
+                return
+            if self.img_dir.resolve() != DEFAULT_IMG_DIR.resolve():
+                return
+            img_bytes = dst_path.read_bytes()
+        except Exception:
+            return
+
+        def _worker() -> None:
+            import base64
+
+            api_url = f"https://api.github.com/repos/{gh_repo}/contents/assets/vocab-images/{wid}.jpg"
+            headers = {
+                "Authorization": f"Bearer {gh_tok}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "Cognito-CloudImageSync/1.0",
+                "X-GitHub-Api-Version": "2022-11-28",
+            }
+            cur_sha = None
+            try:
+                get_req = urllib.request.Request(api_url, headers=headers, method="GET")
+                with urllib.request.urlopen(get_req, timeout=20, context=SSL_CTX) as resp:
+                    meta = json.loads(resp.read().decode("utf-8"))
+                    if isinstance(meta, dict):
+                        cur_sha = meta.get("sha")
+            except urllib.error.HTTPError as err:
+                err.close()
+                if err.code != 404:
+                    self._log(f"GitHub image lookup HTTP {err.code} for {wid}")
+                    return
+            except Exception as exc:
+                self._log(f"GitHub image lookup error for {wid}: {exc}")
+                return
+
+            body: dict[str, Any] = {
+                "message": f"chore(vocab-image): persist admin AI image for {wid}",
+                "content": base64.b64encode(img_bytes).decode("ascii"),
+                "branch": "main",
+            }
+            if cur_sha:
+                body["sha"] = cur_sha
+            try:
+                put_req = urllib.request.Request(
+                    api_url,
+                    data=json.dumps(body).encode("utf-8"),
+                    headers=dict(headers, **{"Content-Type": "application/json"}),
+                    method="PUT",
+                )
+                with urllib.request.urlopen(put_req, timeout=30, context=SSL_CTX) as resp:
+                    _ = resp.read()
+                self._log(f"Persisted updated {wid}.jpg to GitHub repo {gh_repo}")
+            except Exception as exc:
+                self._log(f"GitHub image persist warning for {wid}: {exc}")
+
+        threading.Thread(target=_worker, name=f"gh-img-sync-{wid}", daemon=True).start()
 
     def sync_manifest_for_word(self, wid: str, new_sha: str | None = None) -> None:
         """If operating on DEFAULT_IMG_DIR, regenerate the single affected final sheet and update manifest."""
