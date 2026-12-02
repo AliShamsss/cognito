@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>کوگنیتو | سامانه جامع زبان کنکور ارشد علوم شناختی (۱۳۹۳ تا ۱۴۰۵)</title>
+  <link rel="stylesheet" href="styles/apple.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='55%25' stop-color='%235856D6'/%3E%3Cstop offset='100%25' stop-color='%23AF52DE'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M24 20c-5.5 0-10 4.5-10 10 0 3.7 2 6.9 5 8.6V43c0 2.2 1.8 4 4 4h6V19.2c-1.5-.8-3.2-1.2-5-1.2zm16 0c-1.8 0-3.5.4-5 1.2V47h6c2.2 0 4-1.8 4-4v-4.4c3-1.7 5-4.9 5-8.6 0-5.5-4.5-10-10-10z' fill='%23fff' opacity='.95'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <!-- Frosted Glass Apple Navigation Bar -->
+  <header class="apple-navbar">
+    <div class="navbar-inner">
+      <div class="brand" id="brandHomeBtn" role="button" tabindex="0" aria-label="صفحه اصلی">
+        <div class="brand-squircle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04Z"/>
+            <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04Z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">کوگنیتو · زبان ارشد علوم شناختی</span>
+          <span class="brand-subtitle">کنکورهای ۱۳۹۳ تا ۱۴۰۵ (کد ۱۲۱۹)</span>
+        </div>
+      </div>
+
+      <!-- Desktop Segmented Workspace Switcher -->
+      <nav class="segmented-nav desktop-only-nav" aria-label="بخش‌های سامانه">
+        <button class="seg-btn active" data-tab="exams">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>کنکورها</span>
+          <span class="seg-badge" id="navExamsBadge">۱۳</span>
+        </button>
+        <button class="seg-btn" data-tab="vocab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7h10"/><path d="M7 12h10"/><path d="M7 17h6"/></svg>
+          <span>واژگان (لایتنر)</span>
+          <span class="seg-badge" id="navVocabBadge">...</span>
+        </button>
+        <button class="seg-btn" data-tab="quiz">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>تست چهارگزینه‌ای</span>
+          <span class="seg-badge" id="navQuizBadge">۱۳</span>
+        </button>
+        <button class="seg-btn" data-tab="tips">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 22 4-10 4 10"/></svg>
+          <span>گرامر و تست‌زنی</span>
+        </button>
+      </nav>
+
+      <!-- Utility Actions -->
+      <div class="nav-actions">
+        <button type="button" class="auth-nav-pill" id="openAuthBtn" data-open-auth="1" title="ورود / ثبت‌نام برای ذخیرهٔ دائمی پیشرفت">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="auth-nav-status-dot" id="navAuthDot" style="display:none;"></span>
+          <span class="auth-nav-label-full" id="navAuthLabelFull">ورود / ثبت‌نام برای ذخیرهٔ دائمی پیشرفت</span>
+          <span class="auth-nav-label-short" id="navAuthLabelShort">ورود / ثبت‌نام</span>
+        </button>
+        <button type="button" class="icon-pill-btn contact-nav-btn" id="openContactBtn" data-open-contact="1" title="تماس با ما · تلگرام @SeyedAliShamsZadeh" aria-label="تماس با ما">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span class="contact-btn-label">تماس با ما</span>
+        </button>
+        <button class="icon-pill-btn" id="openSpotlightBtn" title="جستجوی سریع در تمام سوالات، واژگان و گرامر (⌘K)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="search-btn-label">جستجو</span>
+          <span class="kbd-hint">⌘K</span>
+        </button>
+        <button class="icon-circle-btn" id="themeToggleBtn" title="تغییر حالت روز و شب" aria-label="تغییر تم">
+          <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dynamic Application Viewport -->
+  <main class="app-main" id="appRoot">
+    <div style="text-align:center; padding: 80px 20px; color: var(--text-secondary);">
+      در حال بارگذاری سامانه جامع زبان ارشد علوم شناختی...
+    </div>
+  </main>
+
+  <!-- Contact Us Section (Always Accessible & Zero External Widget Requests) -->
+  <footer class="apple-contact-footer" id="contactUsSection" aria-label="تماس با ما">
+    <div class="contact-footer-card">
+      <div class="contact-footer-info">
+        <div class="contact-footer-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span>تماس با ما</span>
+        </div>
+        <p class="contact-footer-desc">
+          برای ارتباط مستقیم، ارسال نظرات و پیشنهادها یا گزارش هرگونه سؤال در سامانه کوگنیتو، از طریق تلگرام در ارتباط باشید:
+        </p>
+      </div>
+      <div class="contact-footer-actions">
+        <a class="contact-tg-pill" href="https://t.me/SeyedAliShamsZadeh" target="_blank" rel="noopener noreferrer" id="footerTelegramWebLink" title="ارتباط در تلگرام: @SeyedAliShamsZadeh">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span class="ltr">@SeyedAliShamsZadeh</span>
+        </a>
+        <a class="contact-tg-app-btn" href="tg://resolve?domain=SeyedAliShamsZadeh" id="footerTelegramAppLink" title="باز کردن مستقیم در اپلیکیشن تلگرام">
+          باز کردن در اپ تلگرام ↗
+        </a>
+        <button type="button" class="contact-copy-btn" id="footerCopyTelegramBtn" data-copy-telegram="SeyedAliShamsZadeh" title="کپی آیدی تلگرام @SeyedAliShamsZadeh">
+          📋 کپی آیدی
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- iOS Translucent Bottom Tab Bar (Mobile & Small Tablets) -->
+  <nav class="apple-mobile-tabbar" aria-label="ناوبری موبایل">
+    <button class="mob-tab-btn active" data-tab="exams">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      <span>کنکورها</span>
+    </button>
+    <button class="mob-tab-btn" data-tab="vocab">
+      <span class="mob-icon-wrap">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7h10"/><path d="M7 12h10"/><path d="M7 17h6"/></svg>
+        <span class="mob-due-dot" id="mobDueDot" style="display:none;"></span>
+      </span>
+      <span>واژگان</span>
+    </button>
+    <button class="mob-tab-btn" data-tab="quiz">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>تست ۴گزینه‌ای</span>
+    </button>
+    <button class="mob-tab-btn" data-tab="tips">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>گرامر و تست</span>
+    </button>
+  </nav>
+
+  <!-- Modal / Sheet Root -->
+  <div id="modalRoot"></div>
+
+  <!-- Data Bundles (deferred for instant non-blocking first paint) -->
+  <script defer src="data/exams_bundle.js"></script>
+  <script defer src="data/vocab_bundle.js"></script>
+  <script defer src="data/grammar_tips_bundle.js"></script>
+  <script defer src="js/runtime_config.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

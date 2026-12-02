@@ -1,0 +1,15 @@
+.git
+.DS_Store
+__pycache__
+*.pyc
+mazane24-dashboard
+tests
+scripts
+data/exams
+data/vocab_batches
+scratch/.gh-cli
+scratch/.novera-node-runtime
+scratch/audit_sheets
+scratch/*.json
+scratch/*.txt
+scratch/cognito_users.db*
