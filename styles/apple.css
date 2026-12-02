@@ -188,6 +188,22 @@ button:focus-visible, input:focus-visible {
   transition: background 0.25s var(--ease-smooth);
 }
 
+/* Distraction-Free Exam Mode: hide top navbar, mobile tabbar, and footer until user exits */
+body.exam-focus-mode .apple-navbar,
+body.exam-focus-mode .apple-mobile-tabbar,
+body.exam-focus-mode .apple-contact-footer {
+  display: none !important;
+}
+
+body.exam-focus-mode .app-main {
+  padding-top: 16px;
+}
+
+body.exam-focus-mode .passage-pane {
+  top: 16px;
+  max-height: calc(100vh - 32px);
+}
+
 .navbar-inner {
   max-width: 1380px;
   margin: 0 auto;

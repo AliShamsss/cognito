@@ -2582,6 +2582,22 @@
     return `${toFa(String(m).padStart(2, '0'))}:${toFa(String(s).padStart(2, '0'))}`;
   }
 
+  function formatTimeEn(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function getSpoilerFreeSectionTitleEn(sec, exam) {
+    if (!sec) return 'Exam Section';
+    if (sec.type === 'vocab') return 'Vocabulary';
+    if (sec.type === 'cloze') return 'Cloze Test';
+    if (sec.type === 'full') return `Full Exam${exam ? ` (${exam.year})` : ''}`;
+    const m = String(sec.id || '').match(/(?:passage-|p)(\d+)$/i);
+    if (m) return `Reading Passage ${m[1]}`;
+    return 'Reading Passage';
+  }
+
   function speakWord(text, ev) {
     if (ev) ev.stopPropagation();
     if (!('speechSynthesis' in window)) return;
@@ -2655,7 +2671,7 @@
       if (!view.timerPaused && !view.sectionSubmitted && view.activeSectionId) {
         view.activeTimerSec++;
         const el = document.getElementById('liveTimerText');
-        if (el) el.textContent = formatTime(view.activeTimerSec);
+        if (el) el.textContent = formatTimeEn(view.activeTimerSec);
       }
     }, 1000);
   }
@@ -2750,6 +2766,10 @@
 
     if (view.tab !== 'exams' || !view.activeSectionId) {
       stopTimer();
+    }
+    const inExamFocus = Boolean(view.tab === 'exams' && view.activeSectionId && view.selectedYear);
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('exam-focus-mode', inExamFocus);
     }
     disconnectVocabObserver();
 
@@ -3017,8 +3037,8 @@
               ${showYearBadge ? `کنکور ${exam.yearLabel} · ` : ''}سوالات ${toFa(sec.questionRange[0])} تا ${toFa(sec.questionRange[1])}
             </span>
           </div>
-          <h3 class="unit-title">${escapeHtml(sec.titleFa)}</h3>
-          ${sec.topicFa ? `<div class="unit-topic">موضوع: ${escapeHtml(sec.topicFa)}</div>` : ''}
+          <h3 class="unit-title">${escapeHtml(doneRec ? sec.titleFa : getSpoilerFreeSectionTitleEn(sec, exam))}</h3>
+          ${doneRec && sec.topicFa ? `<div class="unit-topic">موضوع: ${escapeHtml(sec.topicFa)}</div>` : ''}
         </div>
         <div class="unit-preview-en">${escapeHtml(previewSource)}</div>
         <div class="exam-card-footer" style="margin-top:auto;">
@@ -3134,14 +3154,19 @@
       `;
     }
 
+    const isSubmitted = Boolean(view.sectionSubmitted);
+    const sectionTitleDisplay = isSubmitted
+      ? escapeHtml(sec.titleFa)
+      : `${escapeHtml(getSpoilerFreeSectionTitleEn(sec, exam))} · ${exam.year}`;
+
     const toolbarHtml = `
-      <div class="workspace-bar">
+      <div class="workspace-bar${!isSubmitted ? ' ltr' : ''}">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button class="back-btn" id="backToExamUnitsBtn">→ کنکور ${exam.yearLabel}</button>
+          <button class="back-btn" id="backToExamUnitsBtn">${isSubmitted ? `→ خروج (کنکور ${exam.yearLabel})` : '← Exit'}</button>
           <div>
-            <div style="font-size:0.88rem; font-weight:750;">${escapeHtml(sec.titleFa)}</div>
+            <div style="font-size:0.88rem; font-weight:750;">${sectionTitleDisplay}</div>
             <div style="font-size:0.74rem; color:var(--text-secondary);">
-              ${view.sectionSubmitted ? 'پاسخنامه تشریحی' : `پاسخ داده‌شده: ${toFa(answeredCount)} از ${toFa(sec.questions.length)}`}
+              ${isSubmitted ? 'پاسخنامه تشریحی' : `Answered: ${answeredCount} / ${sec.questions.length}`}
             </div>
           </div>
         </div>
@@ -3154,8 +3179,8 @@
               <button id="fontFamilyBtn" class="${userState.passageFontMode === 'serif' ? 'active' : ''}">Serif</button>
             </div>
           ` : ''}
-          <div class="timer-pill">⏱ <span id="liveTimerText">${formatTime(view.activeTimerSec)}</span></div>
-          ${!view.sectionSubmitted ? `<button class="apple-btn-primary" id="finishSectionBtn">✓ پایان و مشاهده پاسخ</button>` : ''}
+          <div class="timer-pill">⏱ <span id="liveTimerText">${isSubmitted ? formatTime(view.activeTimerSec) : formatTimeEn(view.activeTimerSec)}</span></div>
+          ${!isSubmitted ? `<button class="apple-btn-primary" id="finishSectionBtn">✓ Finish &amp; View Answers</button>` : ''}
         </div>
       </div>
     `;
@@ -3170,18 +3195,18 @@
       mainContentHtml = `
         <div class="mobile-reader-switcher">
           <div class="segmented-nav">
-            <button class="seg-btn ${view.mobReaderMode === 'both' ? 'active' : ''}" data-mobreader="both">متن + سوالات</button>
-            <button class="seg-btn ${view.mobReaderMode === 'passage' ? 'active' : ''}" data-mobreader="passage">📖 فقط متن</button>
-            <button class="seg-btn ${view.mobReaderMode === 'questions' ? 'active' : ''}" data-mobreader="questions">📝 فقط سوالات (${toFa(answeredCount)}/${toFa(sec.questions.length)})</button>
+            <button class="seg-btn ${view.mobReaderMode === 'both' ? 'active' : ''}" data-mobreader="both">${isSubmitted ? 'متن + سوالات' : 'Passage + Questions'}</button>
+            <button class="seg-btn ${view.mobReaderMode === 'passage' ? 'active' : ''}" data-mobreader="passage">${isSubmitted ? '📖 فقط متن' : '📖 Passage'}</button>
+            <button class="seg-btn ${view.mobReaderMode === 'questions' ? 'active' : ''}" data-mobreader="questions">${isSubmitted ? `📝 فقط سوالات (${toFa(answeredCount)}/${toFa(sec.questions.length)})` : `📝 Questions (${answeredCount}/${sec.questions.length})`}</button>
           </div>
         </div>
         <div class="exam-split ${splitModCls}">
           ${renderPassagePane(sec, answers)}
           <div class="questions-pane">
             ${sec.questions.map((q) => renderQuestionCard(exam, sec, q, answers)).join('')}
-            ${!view.sectionSubmitted ? `
+            ${!isSubmitted ? `
               <button class="apple-btn-primary" id="finishSectionBottomBtn" style="justify-content:center; padding:14px 24px; font-size:0.95rem;">
-                ✓ پایان این بخش و نمایش پاسخ تشریحی
+                ✓ Finish &amp; View Answers
               </button>
             ` : ''}
           </div>
@@ -3192,12 +3217,12 @@
         <div class="exam-single-col">
           ${sec._examSections.map((subSec) => `
             <div style="margin-bottom: 30px;">
-              <div style="margin-bottom:12px; font-weight:800; font-size:1.05rem; color:var(--apple-blue);">${escapeHtml(subSec.titleFa)}</div>
+              <div class="${!isSubmitted ? 'ltr' : ''}" style="margin-bottom:12px; font-weight:800; font-size:1.05rem; color:var(--apple-blue);">${escapeHtml(isSubmitted ? subSec.titleFa : getSpoilerFreeSectionTitleEn(subSec, exam))}</div>
               ${subSec.passage ? `<div class="passage-pane" style="position:static; max-height:none; margin-bottom:16px;">${renderPassageBodyInner(subSec, answers)}</div>` : ''}
               <div class="questions-pane">${subSec.questions.map((q) => renderQuestionCard(exam, sec, q, answers)).join('')}</div>
             </div>
           `).join('')}
-          ${!view.sectionSubmitted ? `<button class="apple-btn-primary" id="finishSectionBottomBtn" style="width:100%; justify-content:center; padding:14px 24px;">✓ ثبت نهایی آزمون سال ${exam.yearLabel}</button>` : ''}
+          ${!isSubmitted ? `<button class="apple-btn-primary" id="finishSectionBottomBtn" style="width:100%; justify-content:center; padding:14px 24px;">✓ Finish &amp; View Answers</button>` : ''}
         </div>
       `;
     } else {
@@ -3205,7 +3230,7 @@
         <div class="exam-single-col">
           <div class="questions-pane">
             ${sec.questions.map((q) => renderQuestionCard(exam, sec, q, answers)).join('')}
-            ${!view.sectionSubmitted ? `<button class="apple-btn-primary" id="finishSectionBottomBtn" style="justify-content:center; padding:14px 24px;">✓ پایان بخش واژگان و مشاهده پاسخ تشریحی</button>` : ''}
+            ${!isSubmitted ? `<button class="apple-btn-primary" id="finishSectionBottomBtn" style="justify-content:center; padding:14px 24px;">✓ Finish &amp; View Answers</button>` : ''}
           </div>
         </div>
       `;
@@ -3251,14 +3276,19 @@
   }
 
   function renderPassagePane(sec, answers) {
+    const isSubmitted = Boolean(view.sectionSubmitted);
     return `
       <aside class="passage-pane">
-        <div class="passage-header">
+        <div class="passage-header${!isSubmitted ? ' ltr' : ''}">
           <div>
-            <span style="font-size:0.8rem; font-weight:750; color:var(--apple-blue);">${sec.type === 'cloze' ? 'متن کلوز تست' : 'متن درک مطلب (Passage)'}</span>
-            ${sec.topicFa ? `<div style="font-size:0.78rem; color:var(--text-secondary);">${escapeHtml(sec.topicFa)}</div>` : ''}
+            <span style="font-size:0.8rem; font-weight:750; color:var(--apple-blue);">${
+              isSubmitted
+                ? (sec.type === 'cloze' ? 'متن کلوز تست' : 'متن درک مطلب (Passage)')
+                : (sec.type === 'cloze' ? 'Cloze Passage' : 'Reading Passage')
+            }</span>
+            ${isSubmitted && sec.topicFa ? `<div style="font-size:0.78rem; color:var(--text-secondary);">${escapeHtml(sec.topicFa)}</div>` : ''}
           </div>
-          ${view.sectionSubmitted && sec.passageTranslationFa ? `
+          ${isSubmitted && sec.passageTranslationFa ? `
             <button class="pill-tab ${view.showPassageFa ? 'active' : ''}" id="togglePassageFaBtn" style="padding:5px 12px; font-size:0.78rem;">
               ${view.showPassageFa ? 'بستن ترجمه' : '🇮🇷 ترجمه فارسی متن'}
             </button>
@@ -3325,8 +3355,8 @@
 
     return `
       <div class="q-card ${stateCls}" id="qcard-${q.number}">
-        <div class="q-top-bar">
-          <div class="q-num-badge"><span class="q-num-circle">${q.number}</span><span>${getSubTypeLabelFa(q.subType)}</span></div>
+        <div class="q-top-bar${!isSubmitted ? ' ltr' : ''}">
+          <div class="q-num-badge"><span class="q-num-circle">${q.number}</span>${isSubmitted ? `<span>${getSubTypeLabelFa(q.subType)}</span>` : ''}</div>
           <div style="display:flex; align-items:center; gap:8px;">
             ${statusBadgeHtml}
             <button
@@ -3334,7 +3364,7 @@
               class="q-bookmark-btn${isBookmarked ? ' is-active' : ''}"
               data-bookmark="${escapeHtml(bmKey)}"
               aria-pressed="${isBookmarked ? 'true' : 'false'}"
-              title="${isBookmarked ? 'حذف نشان سوال' : 'نشان‌گذاری سوال برای مرور'}"
+              title="${isSubmitted ? (isBookmarked ? 'حذف نشان سوال' : 'نشان‌گذاری سوال برای مرور') : (isBookmarked ? 'Remove bookmark' : 'Bookmark question')}"
             >${isBookmarked ? '★' : '☆'}</button>
           </div>
         </div>
