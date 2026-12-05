@@ -646,6 +646,18 @@
     }
   }
 
+  function getVocabYearsList() {
+    const yearSet = new Set(getExams().map((e) => Number(e.year)).filter(Boolean));
+    for (const w of getVocab()) {
+      if (Array.isArray(w.years)) {
+        for (const y of w.years) {
+          if (Number(y)) yearSet.add(Number(y));
+        }
+      }
+    }
+    return Array.from(yearSet).sort((a, b) => b - a);
+  }
+
   // ==========================================================================
   // URL HASH + BROWSER HISTORY ROUTER
   // ==========================================================================
@@ -734,27 +746,39 @@
         view.activeSectionId = null;
       } else if (segs[1] && !isNaN(Number(segs[1]))) {
         const yr = Number(segs[1]);
-        view.selectedYear = yr;
-        if (segs[2]) {
-          const secId = decodeURIComponent(segs[2]);
-          const prevSecId = view.activeSectionId;
-          view.activeSectionId = secId;
-          if (prevSecId !== secId) {
-            view.showPassageFa = false;
-            view.mobReaderMode = 'both';
-            const existingDone = userState.completedSections[secId];
-            if (existingDone) {
-              view.sectionSubmitted = true;
-              view.activeTimerSec = existingDone.elapsedSec || 0;
-              stopTimer();
-            } else {
-              view.sectionSubmitted = false;
-              startSectionTimer(0);
-            }
-          }
-        } else {
+        if (!findExam(yr)) {
+          view.examsSubMode = 'by-year';
+          view.selectedYear = null;
           view.activeSectionId = null;
           stopTimer();
+        } else {
+          view.selectedYear = yr;
+          if (segs[2]) {
+            const secId = decodeURIComponent(segs[2]);
+            if (!findSection(yr, secId)) {
+              view.activeSectionId = null;
+              stopTimer();
+            } else {
+              const prevSecId = view.activeSectionId;
+              view.activeSectionId = secId;
+              if (prevSecId !== secId) {
+                view.showPassageFa = false;
+                view.mobReaderMode = 'both';
+                const existingDone = userState.completedSections[secId];
+                if (existingDone) {
+                  view.sectionSubmitted = true;
+                  view.activeTimerSec = existingDone.elapsedSec || 0;
+                  stopTimer();
+                } else {
+                  view.sectionSubmitted = false;
+                  startSectionTimer(0);
+                }
+              }
+            }
+          } else {
+            view.activeSectionId = null;
+            stopTimer();
+          }
         }
       } else {
         view.examsSubMode = 'by-year';
@@ -1601,24 +1625,39 @@
     };
   }
 
+  function cleanGeSectionLabel(rawLabel) {
+    if (!rawLabel) return '';
+    return String(rawLabel)
+      .replace(/^دانلود\s+سوالات\s+(?:و\s+پاسخنامه\s+)?زبان\s+عمومی(?:\s+کنکور)?\s*(?:کارشناسی\s+)?ارشد(?:\s+سال)?\s*\d*\s*[-–—]?\s*/i, '')
+      .trim();
+  }
+
   function renderKonkoorAppearanceCard(item, ap) {
     if (!ap) return '';
-    const isApGen = ap.sectionId && (ap.sectionId.includes('vocab') || ap.sectionId.includes('cloze') || (ap.qNum && ap.qNum <= 15));
+    const sec = findSection(ap.year, ap.sectionId);
+    const isApGen = !sec || (ap.sectionId && (ap.sectionId.includes('vocab') || ap.sectionId.includes('cloze') || (ap.qNum && ap.qNum <= 15)));
     const domainBadge = isApGen
       ? `<span class="domain-tag tag-general" style="font-size:0.68rem; padding:2px 8px;">🌐 بخش زبان عمومی</span>`
       : `<span class="domain-tag tag-specialized" style="font-size:0.68rem; padding:2px 8px;">🧠 درک مطلب تخصصی</span>`;
 
     const ctx = resolveKonkoorAppearance(item, ap);
+    const cleanLbl = !sec ? cleanGeSectionLabel(ap.sectionLabel) : '';
+    const cardTitle = sec
+      ? `کنکور ارشد علوم شناختی ${toFa(ap.year)}${ap.qNum ? ` (سوال ${toFa(ap.qNum)})` : ''}`
+      : `زبان عمومی کنکور ارشد ${toFa(ap.year)}${cleanLbl ? ` · ${escapeHtml(cleanLbl)}` : ''}${ap.qNum ? ` (سوال ${toFa(ap.qNum)})` : ''}`;
+    const actionEl = sec
+      ? `<button type="button" class="cta-link" style="font-size:0.75rem;" data-modal-jump="${ap.year}::${ap.sectionId}::${ap.qNum || ''}">مشاهدهٔ کامل سوال ↗</button>`
+      : `<span style="font-size:0.72rem; color:var(--text-tertiary);">منبع: دفترچهٔ عمومی سایر رشته‌ها</span>`;
 
     return `
       <div class="konkoor-context-card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span style="font-size:0.77rem; font-weight:800; color:var(--apple-indigo);">کنکور ارشد علوم شناختی ${toFa(ap.year)} (سوال ${toFa(ap.qNum)})</span>
+            <span style="font-size:0.77rem; font-weight:800; color:var(--apple-indigo);">${cardTitle}</span>
             ${domainBadge}
             <span class="konkoor-loc-badge ${ctx.locCls}">${escapeHtml(ctx.locLabel)}</span>
           </div>
-          <button type="button" class="cta-link" style="font-size:0.75rem;" data-modal-jump="${ap.year}::${ap.sectionId}::${ap.qNum || ''}">مشاهدهٔ کامل سوال ↗</button>
+          ${actionEl}
         </div>
         ${ctx.stemContextHtml}
         <div class="konkoor-excerpt-box ltr">${ctx.excerptHtml}</div>
@@ -2754,12 +2793,12 @@
     }
     const navQuizBadge = document.getElementById('navQuizBadge');
     if (navQuizBadge) {
-      const examsList = getExams();
-      const checkedCount = examsList.filter((e) => {
-        const c = userState.vocabYearQuiz && userState.vocabYearQuiz.completed && userState.vocabYearQuiz.completed[e.year];
+      const quizYears = getVocabYearsList();
+      const checkedCount = quizYears.filter((yr) => {
+        const c = userState.vocabYearQuiz && userState.vocabYearQuiz.completed && userState.vocabYearQuiz.completed[yr];
         return Boolean(c && c.checked);
       }).length;
-      navQuizBadge.textContent = checkedCount > 0 ? `${toFa(checkedCount)}/${toFa(examsList.length)} ✓` : `${toFa(examsList.length)} سال`;
+      navQuizBadge.textContent = checkedCount > 0 ? `${toFa(checkedCount)}/${toFa(quizYears.length)} ✓` : `${toFa(quizYears.length)} سال`;
     }
     const mobDot = document.getElementById('mobDueDot');
     if (mobDot) mobDot.style.display = dueCount > 0 ? 'block' : 'none';
@@ -2774,10 +2813,10 @@
     disconnectVocabObserver();
 
     if (view.tab === 'exams') {
-      if (view.activeSectionId && view.selectedYear) {
+      if (view.activeSectionId && view.selectedYear && findSection(view.selectedYear, view.activeSectionId)) {
         root.innerHTML = renderSectionWorkspace();
         bindSectionWorkspaceEvents();
-      } else if (view.selectedYear) {
+      } else if (view.selectedYear && findExam(view.selectedYear)) {
         root.innerHTML = renderInsideExamView();
         bindInsideExamEvents();
       } else {
@@ -3063,6 +3102,7 @@
   }
 
   function openSection(year, sectionId, focusQNum = null) {
+    if (!findSection(year, sectionId)) return;
     view.tab = 'exams';
     view.selectedYear = year;
     view.activeSectionId = sectionId;
@@ -3603,7 +3643,7 @@
       : getVocabPoolForDomain(view.vocabYearFilter, view.vocabDomainFilter, view.vocabSearch);
     const now = Date.now();
     const dueCount = yearAllPool.filter((w) => isWordDueNow(w.id, now)).length;
-    const years = getExams().map((e) => e.year);
+    const years = getVocabYearsList();
 
     // If user is actively studying words in Leitner, render clutter-free study mode WITHOUT .view-fade
     // (ancestor CSS transforms break position:fixed on .leitner-floating-dock and cause snap/jump)
@@ -4360,9 +4400,14 @@
     const histEntry = session.history[item.id] || null;
     const isDueItem = Boolean((session.dueIdSet && session.dueIdSet.has(item.id)) || session.mode === 'due');
     const stageInfo = getStageBadgeInfo(rec);
+    const appsList = Array.isArray(item.appearances) ? item.appearances : [];
     const sampleApp = selectedYearNum
-      ? ((item.appearances || []).find((ap) => ap.year === selectedYearNum) || (item.appearances && item.appearances[0]) || null)
-      : ((item.appearances && item.appearances[0]) || null);
+      ? (appsList.find((ap) => ap.year === selectedYearNum && findSection(ap.year, ap.sectionId))
+        || appsList.find((ap) => ap.year === selectedYearNum)
+        || appsList.find((ap) => findSection(ap.year, ap.sectionId))
+        || appsList[0]
+        || null)
+      : (appsList.find((ap) => findSection(ap.year, ap.sectionId)) || appsList[0] || null);
 
     const currentProgressNum = session.cursor + 1;
     const progressPct = Math.min(100, Math.round((currentProgressNum / Math.max(1, totalCount)) * 100));
@@ -4597,7 +4642,7 @@
   }
 
   function renderVocabYearQuizMode() {
-    const validYears = getExams().map((e) => e.year);
+    const validYears = getVocabYearsList();
     if (view.quizYear && validYears.includes(Number(view.quizYear))) {
       return renderVocabQuizYearSession(Number(view.quizYear));
     }
@@ -4609,12 +4654,14 @@
     const sessionsMap = (userState.vocabYearQuiz && userState.vocabYearQuiz.sessions) || {};
     const checkedCount = years.filter((yr) => completedMap[yr] && completedMap[yr].checked).length;
     const totalPct = years.length ? Math.round((checkedCount / years.length) * 100) : 0;
+    const minYr = years.length ? years[years.length - 1] : 1393;
+    const maxYr = years.length ? years[0] : 1405;
 
     return `
       <div class="quiz-years-overview">
         <div style="max-width:660px;">
           <div style="font-size:0.78rem; font-weight:750; color:var(--apple-blue); margin-bottom:4px;">⚡ تست چهارگزینه‌ای تفکیک‌شده بر اساس سال کنکور</div>
-          <h2 style="font-size:1.14rem; font-weight:800; margin-bottom:6px;">فهرست سال‌های کنکور ارشد علوم شناختی (۱۳۹۳ تا ۱۴۰۵)</h2>
+          <h2 style="font-size:1.14rem; font-weight:800; margin-bottom:6px;">فهرست سال‌های کنکور ارشد (${toFa(minYr)} تا ${toFa(maxYr)})</h2>
           <p style="font-size:0.84rem; color:var(--text-secondary); line-height:1.8;">
             هر سال را که انتخاب کنید، سوالات واژگان همان سال <strong>دانه به دانه</strong> نمایش داده می‌شوند. پس از پایان همهٔ سوالات یک سال، به اختیار خودتان می‌توانید <strong>دوباره آن را بزنید</strong> یا <strong>آن سال تیک بخورد</strong> (و هر زمان بعداً هم خواستید دوباره تستش را بزنید).
           </p>
@@ -4850,7 +4897,13 @@
     const isAnswered = Boolean(chosenOpt);
     const isCorrect = isAnswered && chosenOpt === qEntry.correctOpt;
     const allAnswered = answeredCount === total;
-    const yearApp = (target.appearances || []).find((ap) => ap.year === year) || (target.appearances && target.appearances[0]) || null;
+    const qAppsList = Array.isArray(target.appearances) ? target.appearances : [];
+    const yearApp = qAppsList.find((ap) => ap.year === year && findSection(ap.year, ap.sectionId))
+      || qAppsList.find((ap) => ap.year === year)
+      || qAppsList.find((ap) => findSection(ap.year, ap.sectionId))
+      || qAppsList[0]
+      || null;
+    const yearAppSec = yearApp ? findSection(yearApp.year, yearApp.sectionId) : null;
     const lRec = getWordLeitnerRecord(target.id);
     const progressBarPct = Math.round((answeredCount / total) * 100);
 
@@ -4954,7 +5007,7 @@
               ${renderWordExamplesHtml(target)}
               ${yearApp && yearApp.snippet ? `
                 <div style="background:var(--bg-secondary); border-radius:11px; padding:10px 13px; margin-top:10px;">
-                  <div style="font-size:0.74rem; font-weight:750; color:var(--apple-indigo); margin-bottom:3px;">متن کنکور ارشد علوم شناختی ${toFa(yearApp.year)}${yearApp.qNum ? ` (سوال ${toFa(yearApp.qNum)})` : ''}:</div>
+                  <div style="font-size:0.74rem; font-weight:750; color:var(--apple-indigo); margin-bottom:3px;">${yearAppSec ? `متن کنکور ارشد علوم شناختی ${toFa(yearApp.year)}` : `متن زبان عمومی کنکور ارشد ${toFa(yearApp.year)}`}${yearApp.qNum ? ` (سوال ${toFa(yearApp.qNum)})` : ''}:</div>
                   <div class="ltr" style="font-size:0.8rem; line-height:1.5;">${escapeHtml(yearApp.snippet)}</div>
                 </div>
               ` : ''}
@@ -6327,7 +6380,7 @@
           ${renderWordExamplesHtml(item)}
 
           <h4 style="font-size:0.9rem; font-weight:800; margin:16px 0 10px;">
-            📅 تاریخچهٔ حضور در کنکورهای ارشد علوم شناختی (${item.years.map(toFa).join(' ، ')}):
+            📅 تاریخچهٔ حضور در کنکورهای ارشد (${item.years.map(toFa).join(' ، ')}):
           </h4>
           <div style="display:flex; flex-direction:column; gap:10px; max-height:280px; overflow-y:auto;">
             ${(item.appearances || []).map((ap) => renderKonkoorAppearanceCard(item, ap)).join('')}
@@ -7365,6 +7418,7 @@
       if (jumpBtn) {
         ev.stopPropagation();
         const [yr, secId, qNumRaw] = jumpBtn.dataset.modalJump.split('::');
+        if (!findSection(Number(yr), secId)) return;
         openSection(Number(yr), secId, qNumRaw ? Number(qNumRaw) : null);
         return;
       }
